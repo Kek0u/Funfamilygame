@@ -119,7 +119,7 @@ button{cursor:pointer}
 <div class="row"><button class="btn" id="bTV">Afficher sur cet écran</button><button class="btn alt" id="bDemo">Voir une démo</button></div>
 <form class="row" id="fJ"><input class="fld" id="cJ" maxlength="4" placeholder="Code" aria-label="Code de la partie" autocomplete="off" autocapitalize="characters"><button class="btn alt">Rejoindre</button></form></div><div id="dm" hidden><h1>Quelle démo ?</h1><div id="dl"></div><button class="btn alt" id="bBack">Retour</button></div></main>
 <div id="tv" hidden><canvas id="cv"></canvas>
-<div class="ov" id="lobby"><div class="awn"></div><div class="slate"><canvas id="qr"></canvas><div><p>Scanne avec ton téléphone</p><div class="d c" id="code"></div><p>ou va sur<br><span id="addr" style="font-size:17px;overflow-wrap:anywhere"></span></p></div></div><div id="lt"><h1>La Ligue des bras cassés</h1><p>Prends ton téléphone, choisis ton super-héros et finis premier.</p><p id="lmsg"></p></div><div id="crates"></div></div>
+<div class="ov" id="lobby"><div class="awn"></div><div class="slate"><canvas id="qr"></canvas><div><p>Scanne avec ton téléphone</p><div class="d c" id="code"></div><p>ou va sur<br><span id="addr" style="font-size:17px;overflow-wrap:anywhere"></span></p></div></div><div id="lt"><h1>La Ligue des bras cassés</h1><p>Prends ton téléphone, choisis ton super-héros et finis premier.</p><p id="lmsg"></p></div><div id="ver" style="position:absolute;right:20px;top:14px;font-size:18px;opacity:.85"></div><div id="crates"></div></div>
 <div class="ov" id="cur" hidden><div class="card"><div id="curA" style="height:190px"></div><h2 id="curT" style="font-size:50px;color:#e0184c;margin-bottom:14px"></h2><p id="curP"></p></div></div>
 <div class="ov" id="intro" hidden><h1 id="iT"></h1><div class="dbl" id="iD">Finale : points doublés</div><div class="bas"><p id="iR"></p><p class="ctl" id="iC"></p></div></div><div class="ov" id="aw" hidden><h2>Les récompenses</h2><div id="aL"></div></div><div id="fps" style="position:absolute;right:16px;top:12px;font-size:18px;z-index:5;background:rgba(0,0,0,.55);color:#fff;border-radius:8px"></div><div class="ov d" id="cnt" hidden></div>
 <div class="ov" id="res" hidden><h2 id="rT"></h2><div id="rL"></div></div>
@@ -2543,7 +2543,8 @@ function gest(g,ty,lb,t,v){
  g.restore()}
 
 // ---------- SECOURS PAR INTERNET : si la liaison directe est bloquee, les messages passent, chiffres, par un relais public ----------
-var RL_URL=QS.ps?['ws://localhost:9124']:['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+var RL_URL=QS.ps?['ws://localhost:9124']:['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io/mqtt'];
+var VER='11';
 var TE=window.TextEncoder?new TextEncoder():null,TD=window.TextDecoder?new TextDecoder():null;
 function hexOf(u){return [].map.call(u,function(b){return (b<16?'0':'')+b.toString(16)}).join('')}
 function rndHex(n){return hexOf(crypto.getRandomValues(new Uint8Array(n)))}
@@ -2575,7 +2576,7 @@ function relayPad(key,ondata,onopen,onfail){var B=new Box(key),id=rndHex(8),Ms=[
  function fl(){clearTimeout(jt);jt=0;if(pj&&win){raw(win,pj);pj=null}}
  R.send=function(m){if(!win)return;if(m.t=='j'){pj=m;if(!jt){fl();jt=setTimeout(function(){jt=0;fl()},50)}return}fl();raw(win,m)};
  R.close=function(){dead=true;R.open=false;Ms.forEach(function(M){M.close()})};
- B.ready.then(function(){if(dead)return;Ms=RL_URL.map(function(url){var M=new Mq(url,B.topic+'/c/'+id,function(t,u){B.dec(u,function(m){if(dead)return;if(!win&&m.t=='yo'){win=M;R.open=true;Ms.forEach(function(o){if(o!=M)o.close()});onopen(R);return}if(win==M)ondata(m)})},function(){raw(M,{t:'hi'})},function(){if(dead)return;if(win==M){R.open=false;onfail()}else if(++fails==RL_URL.length)onfail()});return M})}).catch(onfail);return R}
+ B.ready.then(function(){if(dead)return;Ms=RL_URL.map(function(url){var M=new Mq(url,B.topic+'/c/'+id,function(t,u){B.dec(u,function(m){if(dead)return;if(!win&&m.t=='yo'){win=M;R.open=true;Ms.forEach(function(o){if(o!=M)o.close()});onopen(R);return}if(win==M)ondata(m)})},function(){var n=0;(function hi(){if(dead||win||!M.ok||n++>14)return;raw(M,{t:'hi'});setTimeout(hi,900)})()},function(){if(dead)return;if(win==M){R.open=false;onfail()}else if(++fails==RL_URL.length)onfail()});return M})}).catch(onfail);return R}
 
 // ---------- MANETTE (telephone) ----------
 function startPad(code){
@@ -2587,21 +2588,22 @@ function startPad(code){
  function net(m){$('net').hidden=!m;$('net').textContent=m||''}
  function send(o){if(conn&&conn.open)try{conn.send(o)}catch(e){}}
  function hello(){send({t:'hello',tok:tok,name:name})}
- var rl=null,rt=0,pref=false,dg={a:'attente',d:'attente',r:QS.k&&relayOk()?'attente':'absent'},won=false;
+ var rl=null,rt=0,pref=false,rk=QS.k||'',dg={a:'attente',d:'attente',r:relayOk()?'attente':'absent'},won=false;
+ if(!/^[0-9a-f]{32}$/.test(rk)&&relayOk()){try{rk=sessionStorage.getItem('pot_rk')||''}catch(e){}if(!rk){rk=rndHex(16);try{sessionStorage.setItem('pot_rk',rk)}catch(e){}}}
  try{pref=sessionStorage.getItem('pot_r')=='1'}catch(e){}
- function diag(){if(won)return;net((tries>1?'Essai '+tries+'. ':'')+'Connexion à la télé…'+(tries>1?' Annuaire : '+dg.a+'. Direct : '+dg.d+'. Secours : '+(dg.r=='absent'?'scanne à nouveau le QR code':dg.r)+'.':''))}
+ function diag(){if(won)return;net((tries>1?'Essai '+tries+'. ':'')+'Connexion à la télé…'+(tries>1?' Annuaire : '+dg.a+'. Direct : '+dg.d+'. Secours : '+(dg.r=='absent'?'impossible':dg.r)+'. (v'+VER+')':''))}
  function onData(m){last=Date.now();if(m.t=='ui')show(m.u);if(m.t=='z'&&navigator.vibrate)navigator.vibrate(m.p);if(m.t=='full'){joined=false;show({s:'msg',h:'La ligue est au complet',p:'Il y a déjà 10 joueurs.'})}}
  function opened(c){won=true;conn=c;last=Date.now();tries=0;net('');if(joined)hello();else show({s:'join'})}
  function drop(){clearTimeout(rt);if(rl){rl.close();rl=null}if(peer)try{peer.destroy()}catch(e){}peer=null}
  function relay(me){if(me!=seq||won||rl||dg.r=='absent')return;clearTimeout(rt);dg.r='en cours';diag();
-  rl=relayPad(QS.k,function(m){if(me==seq)onData(m)},function(c){if(me!=seq||won)return;dg.r='ok';try{sessionStorage.setItem('pot_r','1')}catch(e){}pref=true;if(peer)try{peer.destroy()}catch(e){}peer=null;opened(c)},function(){if(me!=seq)return;dg.r='bloqué';if(won)again();else diag()})}
+  rl=relayPad(rk,function(m){if(me==seq)onData(m)},function(c){if(me!=seq||won)return;dg.r='ok';try{sessionStorage.setItem('pot_r','1')}catch(e){}pref=true;if(peer)try{peer.destroy()}catch(e){}peer=null;opened(c)},function(){if(me!=seq)return;dg.r='bloqué';if(won)again();else diag()})}
  function connect(){
   var me=++seq;clearTimeout(retry);drop();won=false;
   conn=null;last=Date.now();tries++;dg.a=dg.d='attente';diag();
   rt=setTimeout(function(){if(me==seq&&!won&&dg.d!='ok')dg.d='bloqué';relay(me)},pref||tries>1?50:5000);
   peer=new Peer(peerOpts());
   peer.on('open',function(){if(me!=seq||won)return;dg.a='ok';diag();
-   var c=peer.connect(PFX+code,{reliable:true,serialization:'json'});
+   var c=peer.connect(PFX+code,{reliable:true,serialization:'json',metadata:{k:rk}});
    c.on('open',function(){if(me!=seq||won)return;dg.d='ok';clearTimeout(rt);if(rl){rl.close();rl=null}opened(c)});
    c.on('data',function(m){if(me==seq&&conn==c)onData(m)});
    c.on('error',function(){if(me!=seq||won)return;dg.d='bloqué';diag();relay(me)});
@@ -3172,16 +3174,16 @@ function startTV(demo,pick){
  // --- reseau
  function host(){
   try{code=sessionStorage.getItem('pot_h')||''}catch(e){}
-  if(!code)newCode();var kk='';if(relayOk()){try{kk=sessionStorage.getItem('pot_k')||''}catch(e){}if(!kk){kk=rndHex(16);try{sessionStorage.setItem('pot_k',kk)}catch(e){}}key=kk;relayHost(key,recv)}
-  open();
+  if(!code)newCode();var kk='';if(relayOk()){try{kk=sessionStorage.getItem('pot_k')||''}catch(e){}if(!kk){kk=rndHex(16);try{sessionStorage.setItem('pot_k',kk)}catch(e){}}key=kk;keys[key]=1;relayHost(key,recv)}
+  $('ver').textContent='version '+VER;open();
  }
  function newCode(){code='';for(var i=0;i<4;i++)code+='ABCDEFGHJKLMNPRSTUVWXYZ'[Math.random()*23|0];try{sessionStorage.setItem('pot_h',code)}catch(e){}}
- var peer,key='';
+ var peer,key='',keys={};
  function open(){peer=new Peer(PFX+code,peerOpts());
   peer.on('open',function(){online=true;lobby()});
   peer.on('disconnected',function(){setTimeout(function(){if(!peer.destroyed&&peer.disconnected)peer.reconnect()},1500)});
   peer.on('error',function(e){if(e.type=='unavailable-id'&&!online){newCode();peer.destroy();open()}else if(!online){$('lmsg').textContent='Pas de connexion internet. Nouvel essai…';peer.destroy();setTimeout(open,3000)}});
-  peer.on('connection',function(c){c.on('data',function(m){recv(c,m)});c.on('close',function(){var p=c.pl;if(p&&p.conn==c){p.on=false;p.seen=Date.now();if(ph=='lobby')lobby()}})})}
+  peer.on('connection',function(c){var mk_=c.metadata&&c.metadata.k;if(relayOk()&&/^[0-9a-f]{32}$/.test(mk_)&&!keys[mk_]&&Object.keys(keys).length<16){keys[mk_]=1;relayHost(mk_,recv)}c.on('data',function(m){recv(c,m)});c.on('close',function(){var p=c.pl;if(p&&p.conn==c){p.on=false;p.seen=Date.now();if(ph=='lobby')lobby()}})})}
  function recv(c,m){var p=c.pl;if(!m)return;
   if(m.t=='hello'){var tok=String(m.tok);p=P.filter(function(q){return q.tok==tok})[0];
    if(!p&&P.length>=10){p=P.filter(function(q){return q.bot})[0];if(!p){c.send({t:'full'});return}p.bot=false}
