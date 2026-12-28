@@ -2591,7 +2591,7 @@ function gest(g,ty,lb,t,v){
  if(ty=='opt'){p=t%2.8;b=p<1.4?0:1;for(a=0;a<2;a++){g.fillStyle=a==b&&p%1.4>.4?'#ffd23b':'#fff6e0';g.lineWidth=6;g.strokeStyle=INK;rr(g,-100,-90+a*110,200,84,20);g.fill();g.stroke();txt((lb||'').split('|')[a]||'',0,-38+a*110,28,INK)}fin(30,-20+b*110,p%1.4<.5?(p%1.4)/.5:0)}
  g.restore()}
 
-var VER='16';
+var VER='17';
 function relayOk(){return false}
 
 // ---------- MANETTE (telephone) ----------
@@ -2601,6 +2601,9 @@ function startPad(code){
  var tok=ls.get('pot_t');if(!tok){tok=Math.random().toString(36).slice(2)+Date.now().toString(36);ls.set('pot_t',tok)}
  var name=ls.get('pot_n')||'';joined=ls.get('pot_c')==code&&!!name;
  $('home').hidden=true;$('pad').hidden=false;$('ph').addEventListener('pointerdown',function(e){if(canP&&e.clientX<innerWidth*.62){e.preventDefault();buzz(40);send({t:'pz'})}});wake();
+ // plein ecran : le navigateur ne l'accepte qu'apres un toucher, donc on retente a chaque fois qu'il manque
+ function full(){var E=$('pad');if(!/Android/.test(navigator.userAgent)||!E.requestFullscreen||document.fullscreenElement)return;try{var r=E.requestFullscreen({navigationUI:'hide'});if(r&&r.catch)r.catch(function(){})}catch(e){}}
+ ['pointerup','click'].forEach(function(n){document.addEventListener(n,function(e){if(e.target&&e.target.id=='nm')return;full()},true)});
  function net(m){$('net').hidden=!m;$('net').textContent=m||''}
  function send(o){if(conn&&conn.open)try{conn.send(o)}catch(e){}}
  function hello(){send({t:'hello',tok:tok,name:name})}
@@ -2668,7 +2671,7 @@ function startPad(code){
   [].forEach.call(b.querySelectorAll('[data-o]'),function(n){n.onclick=function(){buzz(25);var k=n.dataset.o;send({t:'o',k:isNaN(k)?k:+k})}});if($('gd'))$('gd').ontoggle=function(){gOpen=$('gd').open};
   if($('rs'))$('rs').onclick=function(){buzz(30);send({t:'pr'})};
   if($('go')){var ok=function(){var v=$('nm').value.trim();if(!v){$('nm').focus();return}name=v;joined=true;ls.set('pot_n',v);ls.set('pot_c',code);
-    $('nm').blur();if(/Android/.test(navigator.userAgent)&&P.requestFullscreen)P.requestFullscreen().catch(function(){});hello()};
+    $('nm').blur();full();hello()};
    $('go').onclick=ok;$('nm').onkeydown=function(e){if(e.key=='Enter')ok()}}
  }
  var cleanup=null;function stop(){if(cleanup)cleanup();cleanup=null}
