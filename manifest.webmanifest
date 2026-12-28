@@ -1,0 +1,29 @@
+{
+ "name": "La Ligue des bras cassés",
+ "short_name": "Bras cassés",
+ "description": "27 mini-jeux à jouer en famille, avec les téléphones comme manettes",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#3b2fb5",
+ "theme_color": "#3b2fb5",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
